@@ -14,6 +14,8 @@ This plugin brings the same workflow to Claude Code, OpenCode, and Codex.
 
 ## Description of the plugin 
 
+![Demo: requests sent from Neovim in normal and visual mode to OpenCode, whose edits sync back into the buffer](https://raw.githubusercontent.com/urbainvaes/prompt-relay.nvim/assets/demo-opencode.gif)
+
 Send a request from Neovim to a harness (Claude Code, OpenCode, or Codex) in the current tmux session.
 `<C-a>` opens a small floating prompt for the request and attaches the current file (as an absolute path) and cursor line/column;
 in visual mode, it attaches the selection range and columns.
