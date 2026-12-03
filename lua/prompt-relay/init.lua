@@ -422,7 +422,15 @@ local function relay(is_visual, options)
         if not ok then
           notify_error(err)
         else
-          vim.api.nvim_echo({ { "prompt-relay: sent to " .. provider_names[agent.provider], "MoreMsg" } }, false, {})
+          -- A message wider than the command line would trigger a hit-enter prompt.
+          local message = "prompt-relay: sent to " .. provider_names[agent.provider]
+          if vim.fn.strdisplaywidth(message) > vim.v.echospace then
+            message = "sent to " .. provider_names[agent.provider]
+          end
+          if vim.fn.strdisplaywidth(message) > vim.v.echospace then
+            message = "sent"
+          end
+          vim.api.nvim_echo({ { message, "MoreMsg" } }, false, {})
         end
       end)
     end,

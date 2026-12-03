@@ -79,9 +79,31 @@ function M.open(options)
   }
 
   local key = dictation_options and dictation_options.key
-  local hints = "<CR> send · <C-c> cancel"
+  -- Footer hints, most detailed first; the longest one that fits is shown.
+  local hints
   if can_dictate and key then
-    hints = hints .. " · hold or tap " .. key .. " to dictate"
+    hints = {
+      "<CR> send · <C-c> cancel · hold or tap " .. key .. " to dictate",
+      "<CR> send · <C-c> cancel · " .. key .. " dictate",
+      "<CR> send · " .. key .. " dictate",
+      "<CR> send",
+    }
+  else
+    hints = { "<CR> send · <C-c> cancel", "<CR> send" }
+  end
+
+  -- Room for footer text inside the border corners.
+  local function footer_room()
+    return vim.api.nvim_win_get_width(win) - 2
+  end
+
+  local function fitting(candidates)
+    for _, text in ipairs(candidates) do
+      if vim.fn.strdisplaywidth(text) + 2 <= footer_room() then
+        return text
+      end
+    end
+    return ""
   end
 
   local function set_footer(chunks)
@@ -96,22 +118,32 @@ function M.open(options)
     end
 
     if state.recorder then
-      local meter = {}
-      for i = math.max(1, #state.levels - 15), #state.levels do
-        table.insert(meter, meter_char(state.levels[i]))
-      end
+      local elapsed = string.format("%.1fs ", (now_ms() - state.started_at) / 1000)
+      local room = footer_room() - 3 - #elapsed - 1
       local stop_hint = state.mode == "hold" and ("release " .. key .. " to stop")
         or (key .. " to stop")
-      set_footer({
+      if vim.fn.strdisplaywidth(stop_hint) + 1 + 4 > room then
+        stop_hint = ""
+      end
+      local meter_room = room - (stop_hint ~= "" and vim.fn.strdisplaywidth(stop_hint) + 1 or 0)
+      local meter = {}
+      for i = math.max(1, #state.levels - math.min(16, meter_room) + 1), #state.levels do
+        table.insert(meter, meter_char(state.levels[i]))
+      end
+      local chunks = {
         { " ● ", "DiagnosticError" },
-        { string.format("%.1fs ", (now_ms() - state.started_at) / 1000), "Normal" },
+        { elapsed, "Normal" },
         { table.concat(meter) .. " ", "DiagnosticOk" },
-        { stop_hint .. " ", "Comment" },
-      })
+      }
+      if stop_hint ~= "" then
+        table.insert(chunks, { stop_hint .. " ", "Comment" })
+      end
+      set_footer(chunks)
     elseif state.final_job then
       set_footer({ { " … transcribing ", "DiagnosticWarn" } })
     else
-      set_footer({ { " " .. hints .. " ", "Comment" } })
+      local text = fitting(hints)
+      set_footer(text ~= "" and { { " " .. text .. " ", "Comment" } } or "")
     end
 
     if state.anchor then
